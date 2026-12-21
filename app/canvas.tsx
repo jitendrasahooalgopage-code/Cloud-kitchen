@@ -172,8 +172,8 @@ function Photo({
       (final
         ? (layer.src === 0 ? 1 - ease((t - 0.05) * 10) : 0) + reveal
         : (1 - reveal) * (progress.current < 1 ? ease((t - 0.045) * 10) : 1));
-    if (progress.current > 0.95 && progress.current < 4.95)
-      m.material.opacity *= ease(t * 16) * ease((1 - t) * 16);
+    if (progress.current < 4.95)
+      m.material.opacity *= 1 - 0.25 * ease((t - 0.94) * 16);
     m.visible = m.material.opacity > 0.001;
   });
   return (
@@ -200,6 +200,48 @@ function FoodLighting() {
       <ambientLight intensity={1.2} />
       <pointLight position={[2, 3, 3]} color="#ff6b00" intensity={18} />
     </>
+  );
+}
+// Stagger the garnishes in depth so camera movement reveals real parallax.
+function Garnishes({ id }: { id: number }) {
+  const group = useRef<THREE.Group>(null);
+  useFrame(({ clock }) => {
+    const time = clock.elapsedTime;
+    group.current!.children.forEach((child, i) => {
+      const angle = i * 2.4 + time * 0.095;
+      const depth = Math.sin(angle * 2 + i);
+      child.position.set(
+        Math.cos(angle) * 1.98,
+        Math.sin(angle) * 1.87 + 0.1 * Math.sin(time + i),
+        depth * 0.85,
+      );
+      child.rotation.set(
+        0.45 + Math.sin(time * 0.8 + i) * 0.6,
+        time * 0.52 + i,
+        angle + time * 0.3,
+      );
+    });
+  });
+  return (
+    <group ref={group}>
+      {Array.from({ length: 12 }, (_, i) => (
+        <mesh key={i} scale={i % 3 === 0 ? [0.16, 0.065, 0.022] : 1}>
+          {i % 3 === 0 ? (
+            <sphereGeometry args={[1, 16, 10]} />
+          ) : i % 3 === 1 && id !== 4 ? (
+            <torusGeometry args={[0.095, 0.025, 10, 32]} />
+          ) : (
+            <icosahedronGeometry args={[i % 3 === 1 ? 0.085 : 0.037, 1]} />
+          )}
+          <meshStandardMaterial
+            color={
+              i % 3 === 0 ? "#74b82c" : i % 3 === 1 ? "#f22e0d" : "#f1a346"
+            }
+            roughness={0.42}
+          />
+        </mesh>
+      ))}
+    </group>
   );
 }
 function FoodParticles() {
@@ -259,13 +301,14 @@ function FoodScene({
   progress: Stage["progress"];
   ready: () => void;
 }) {
+  const [target] = useState(() => new THREE.Vector3());
   useEffect(ready, [ready]);
   useFrame(({ camera, pointer, clock }) => {
     const t = progress.current % 1;
     const orbit = Math.sin(t * 6.28) * 1.45;
     camera.position.lerp(
-      new THREE.Vector3(
-        pointer.x * 0.52 + orbit,
+      target.set(
+        pointer.x * 0.85 + orbit,
         pointer.y * 0.43,
         7 - 0.6 * Math.sin(t * Math.PI),
       ),
@@ -277,6 +320,8 @@ function FoodScene({
     <>
       <FoodLighting />
       <FoodParticles />
+      <Garnishes id={id} />
+      <directionalLight position={[-2, 4, 4]} intensity={2.1} />
       {id > 0 && id < 4 && <Steam progress={progress} />}
       <Photo
         progress={progress}

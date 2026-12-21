@@ -14,6 +14,8 @@ import {
   Leaf,
   ChefHat,
   Play,
+  ArrowRight,
+  Truck,
 } from "lucide-react";
 import Image from "next/image";
 import { dishes, type Dish } from "./data";
@@ -53,6 +55,7 @@ export const useShop = create<Store>()(
 function Picture({ id }: { id: number }) {
   return (
     <Image
+      className={id === 7 ? "mint" : undefined}
       src={assetPath(`/${id}.webp`)}
       alt={dishes[id].name}
       width={480}
@@ -82,11 +85,23 @@ function Info({ dish: d }: { dish: Dish }) {
     </>
   );
 }
-function Card({ dish: d }: { dish: Dish }) {
+type PlayDish = (id: number) => void;
+function Card({ dish: d, play }: { dish: Dish; play: PlayDish }) {
   const { panel, add } = useShop();
   return (
-    <article>
-      <button className="text-left w-full" onClick={() => panel(d.id)}>
+    <article className="dish">
+      <div className="dish-label">
+        {d.category}
+        {d.id < 5 && (
+          <button
+            onClick={() => play(d.id)}
+            aria-label={"Watch preparation of " + d.name}
+          >
+            <Play size={14} fill="currentColor" /> Watch
+          </button>
+        )}
+      </div>
+      <button className="details" onClick={() => panel(d.id)}>
         <Picture id={d.id} />
         <Info dish={d} />
       </button>
@@ -97,6 +112,47 @@ function Card({ dish: d }: { dish: Dish }) {
         </button>
       </div>
     </article>
+  );
+}
+const pairings = [
+  [6, 7],
+  [3, 4],
+  [1, 6],
+  [0, 5],
+];
+function Pairing() {
+  const [index, select] = useState(0);
+  const [main, side] = pairings[index].map((id) => dishes[id]);
+  const { add, panel } = useShop();
+  return (
+    <aside className="pairing">
+      <div className="duo" aria-hidden key={index}>
+        <Picture id={main.id} />
+        <Picture id={side.id} />
+      </div>
+      <div>
+        <div className="tag">Kitchen pairings</div>
+        <h3 aria-live="polite">
+          {main.name} <em>+</em> {side.name}
+        </h3>
+        <button
+          className="primary"
+          onClick={() => {
+            add(main.id);
+            add(side.id);
+            panel("cart");
+          }}
+        >
+          Add both · ₹{main.price + side.price} <Plus size={16} />
+        </button>
+        <button
+          className="next-pair"
+          onClick={() => select((index + 1) % pairings.length)}
+        >
+          Next pairing <ArrowRight size={16} />
+        </button>
+      </div>
+    </aside>
   );
 }
 function Quantity({
@@ -218,7 +274,7 @@ function Order({ play }: { play: (id: number) => void }) {
             .map(({ id, name, price }) => (
               <div className="row line" key={id}>
                 <Picture id={id} />
-                <div className="grow">
+                <div className="line-name">
                   {name} × {items[id]}
                   {!checkout && (
                     <Quantity qty={items[id]} change={(n) => add(id, n)} />
@@ -235,6 +291,17 @@ function Order({ play }: { play: (id: number) => void }) {
                 )}
               </div>
             ))}
+          <div className="delivery">
+            <Truck size={18} />{" "}
+            {fee
+              ? `₹${699 - total} more for free demo delivery`
+              : "Free demo delivery unlocked"}
+            <progress
+              max={699}
+              value={Math.min(total, 699)}
+              aria-label="Free delivery progress"
+            />
+          </div>
           <div className="row">
             Subtotal <b>₹{total}</b>
           </div>
@@ -296,7 +363,7 @@ function Order({ play }: { play: (id: number) => void }) {
     </>
   );
 }
-function Menu() {
+function Menu({ play }: { play: PlayDish }) {
   const [q, search] = useState(""),
     [cat, filter] = useState("All"),
     [veg, diet] = useState("All diets"),
@@ -342,8 +409,9 @@ function Menu() {
       </div>
       <div className="cards">
         {results.map((d) => (
-          <Card key={d.id} dish={d} />
+          <Card key={d.id} dish={d} play={play} />
         ))}
+        {results.length === dishes.length && <Pairing />}
         {!results.length && <p>No matches. Try another filter.</p>}
       </div>
     </section>
@@ -368,11 +436,11 @@ export function Storefront({ play }: { play: (id: number) => void }) {
         <h2>Popular dishes</h2>
         <div className="cards">
           {dishes.slice(0, 3).map((d) => (
-            <Card key={d.id} dish={d} />
+            <Card key={d.id} dish={d} play={play} />
           ))}
         </div>
       </section>
-      <Menu />
+      <Menu play={play} />
       <section className="block split" id="offers">
         <div>
           <div className="tag">Special offers</div>
@@ -437,6 +505,7 @@ export function Storefront({ play }: { play: (id: number) => void }) {
         </div>
       </section>
       <section className="block">
+        <div className="tag">From our kitchen</div>
         <h2>Kitchen newsletter</h2>
         <form
           onSubmit={(e) => {

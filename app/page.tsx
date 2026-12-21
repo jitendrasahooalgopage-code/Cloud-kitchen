@@ -54,7 +54,7 @@ export default function Home() {
               </a>
             ))}
           </nav>
-          <div className="flex gap-4 items-center">
+          <div className="header-tools">
             <button
               className="cart"
               aria-label="Open cart"
@@ -110,6 +110,11 @@ export default function Home() {
             )}
           </div>
           <div className="controls">
+            <div className="track" aria-hidden>
+              {labels.map((name, i) => (
+                <i key={name} className={i === id ? "current" : ""} />
+              ))}
+            </div>
             <button
               className="scroll"
               onClick={() =>
