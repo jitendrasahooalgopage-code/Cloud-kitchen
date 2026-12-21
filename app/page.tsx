@@ -1,69 +1,193 @@
-import Image from "next/image";
-
-export default function Home() {
+"use client";
+import { useRef, useState } from "react";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  ChevronLeft,
+  ChevronRight,
+  Menu,
+  ShoppingBag,
+  Mouse,
+  X,
+} from "lucide-react";
+import { motion, MotionConfig } from "motion/react";
+import { dishes, labels } from "./data";
+import dynamic from "next/dynamic";
+import { useShop, Storefront } from "./storefront";
+import { ScrollAnimationController } from "./scroll";
+const FoodCanvas = dynamic(() => import("./canvas"), { ssr: false });
+const links = ["Home", "Menu", "Our Story", "Offers", "Contact"];
+function Brand() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
+    <a className="brand" href="#home">
+      FLAME <span>&amp;</span> FORK
+    </a>
+  );
+}
+export default function Home() {
+  const [open, toggle] = useState(false),
+    [step, set] = useState(-1);
+  const stage = useRef<HTMLElement>(null),
+    progress = useRef(0),
+    jump = useRef<(i: number) => void>(() => {});
+  const { items, panel, view } = useShop();
+  const id = Math.max(0, Math.floor(step / 3)),
+    hero = step < 0;
+  const play = (i: number) => {
+    panel("");
+    jump.current(i);
+  };
+  return (
+    <MotionConfig reducedMotion="user">
+      <main id="home">
+        <header>
+          <Brand />
+          <nav className={open ? "open" : ""}>
+            {links.map((l) => (
+              <a
+                key={l}
+                href={"#" + l.replace(" ", "").toLowerCase()}
+                onClick={() => toggle(false)}
+              >
+                {l}
+              </a>
+            ))}
+          </nav>
+          <div className="flex gap-4 items-center">
+            <button
+              className="cart"
+              aria-label="Open cart"
+              onClick={() => {
+                toggle(false);
+                panel("cart");
+              }}
             >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
+              <ShoppingBag size={23} />
+              <b>{items.reduce((a, b) => a + b, 0)}</b>
+            </button>
+            <button
+              aria-label="Toggle navigation"
+              aria-expanded={open}
+              className="mobile"
+              onClick={() => toggle(!open)}
             >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
+              {open ? <X /> : <Menu />}
+            </button>
+          </div>
+        </header>
+        <section ref={stage} className="stage">
+          <ScrollAnimationController {...{ stage, progress, jump, set }} />
+          <div className="visual" aria-hidden>
+            <div
+              className="photo"
+              key={id}
+              style={{ backgroundImage: "url(/" + id + ".webp)" }}
             />
-            Deploy Now
+            <FoodCanvas {...{ progress, id, stage }} />
+          </div>
+          <div className="copy" key={step}>
+            {hero ? (
+              <>
+                <div className="tag">Premium cloud kitchen</div>
+                <h1>
+                  NOT JUST FOOD.
+                  <br />
+                  <em>AN EXPERIENCE.</em>
+                </h1>
+                <p>Freshly crafted. Boldly flavored. Delivered with love.</p>
+                <div className="actions">
+                  <a className="primary" href="#menu">
+                    Explore Menu <ArrowUpRight size={19} />
+                  </a>
+                  <button className="outline" onClick={() => panel(0)}>
+                    Order Now <ShoppingBag size={17} />
+                  </button>
+                </div>
+              </>
+            ) : (
+              <FoodDetailsOverlay id={id} part={step % 3} />
+            )}
+          </div>
+          <div className="controls">
+            <button
+              className="scroll"
+              onClick={() =>
+                hero
+                  ? play(0)
+                  : document.getElementById("menu")?.scrollIntoView()
+              }
+            >
+              <Mouse size={23} />
+              {hero ? "Scroll to explore" : "Skip to menu"}
+            </button>
+            <div className="choices">
+              {labels.map((l, i) => (
+                <button
+                  key={i}
+                  aria-label={"Prepare " + l}
+                  aria-pressed={id === i}
+                  onClick={() => play(i)}
+                >
+                  <i style={{ backgroundImage: "url(/" + i + ".webp)" }} />
+                  {l}
+                </button>
+              ))}
+            </div>
+            <div className="arrows">
+              <button
+                aria-label="Previous dish"
+                onClick={() => play((id + 4) % 5)}
+              >
+                <ChevronLeft />
+              </button>
+              <button aria-label="Next dish" onClick={() => play((id + 1) % 5)}>
+                <ChevronRight />
+              </button>
+            </div>
+          </div>
+        </section>
+        {items.some(Boolean) && view === "" && (
+          <button className="floating" onClick={() => panel("cart")}>
+            <ShoppingBag size={18} /> View cart ·{" "}
+            {items.reduce((a, b) => a + b, 0)}
+          </button>
+        )}
+        <Storefront play={play} />
+        <footer id="contact">
+          <Brand />
+          <a href="mailto:hello@flameandfork.example">
+            hello@flameandfork.example
           </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
+          <a href="#home">Back to top ↑</a>
+        </footer>
       </main>
-    </div>
+    </MotionConfig>
+  );
+}
+const stages = [
+  ["Stack the layers", "Melt the cheddar"],
+  ["Stretch the dough", "Fire the crust"],
+  ["Spice the rice", "Lift the lid"],
+  ["Toss the penne", "Finish with basil"],
+  ["Melt the chocolate", "Add the berries"],
+];
+function FoodDetailsOverlay({ id, part }: { id: number; part: number }) {
+  const d = dishes[id],
+    add = useShop((s) => s.add);
+  return (
+    <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }}>
+      <div className="tag">
+        0{id + 1} / 05 · {labels[id]}
+      </div>
+      <h2>{stages[id][part] ?? d.name}</h2>
+      <p>{d.description}</p>
+      <div className="actions">
+        <button className="primary" onClick={() => add(id)}>
+          Add to cart · ₹{d.price}
+          <ArrowRight size={18} />
+        </button>
+        <a href="#menu">Menu ↗</a>
+      </div>
+    </motion.div>
   );
 }
