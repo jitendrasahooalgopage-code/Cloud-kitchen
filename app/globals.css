@@ -81,7 +81,7 @@ header {
 }
 .brand:before {
   content: "";
-  background: url(/fire.svg) center/contain no-repeat;
+  background: var(--fire-icon) center/contain no-repeat;
   width: 1.36em;
   height: 1.6em;
   margin-right: 0.16em;

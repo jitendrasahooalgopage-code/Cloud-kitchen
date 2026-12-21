@@ -1,8 +1,9 @@
 import type { NextConfig } from "next";
+import { basePath } from "./asset-path";
 
 const nextConfig: NextConfig = {
   output: "export",
-  basePath: "/Cloud-kitchen",
+  basePath,
   images: {
     unoptimized: true,
   },

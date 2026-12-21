@@ -10,6 +10,7 @@ import {
 } from "react";
 import * as THREE from "three";
 import type { Stage } from "./scroll";
+import { assetPath } from "../asset-path";
 
 const clamp = (x: number) => Math.max(0, Math.min(1, x));
 const ease = (x: number) => {
@@ -149,7 +150,7 @@ function Photo({
   progress: Stage["progress"];
   final?: boolean;
 }) {
-  const map = useTexture("/" + layer.src + ".webp");
+  const map = useTexture(assetPath(`/${layer.src}.webp`));
   const mesh =
     useRef<THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>>(null);
   useFrame(({ clock }) => {

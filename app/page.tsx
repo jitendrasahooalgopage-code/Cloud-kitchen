@@ -15,6 +15,7 @@ import { dishes, labels } from "./data";
 import dynamic from "next/dynamic";
 import { useShop, Storefront } from "./storefront";
 import { ScrollAnimationController } from "./scroll";
+import { assetPath } from "../asset-path";
 const FoodCanvas = dynamic(() => import("./canvas"), { ssr: false });
 const links = ["Home", "Menu", "Our Story", "Offers", "Contact"];
 function Brand() {
@@ -81,7 +82,7 @@ export default function Home() {
             <div
               className="photo"
               key={id}
-              style={{ backgroundImage: "url(/" + id + ".webp)" }}
+              style={{ backgroundImage: `url("${assetPath(`/${id}.webp`)}")` }}
             />
             <FoodCanvas {...{ progress, id, stage }} />
           </div>
@@ -128,7 +129,11 @@ export default function Home() {
                   aria-pressed={id === i}
                   onClick={() => play(i)}
                 >
-                  <i style={{ backgroundImage: "url(/" + i + ".webp)" }} />
+                  <i
+                    style={{
+                      backgroundImage: `url("${assetPath(`/${i}.webp`)}")`,
+                    }}
+                  />
                   {l}
                 </button>
               ))}

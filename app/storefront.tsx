@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import { dishes, type Dish } from "./data";
+import { assetPath } from "../asset-path";
 type Panel = number | "" | "cart" | "checkout" | "done";
 interface Store {
   items: number[];
@@ -52,7 +53,7 @@ export const useShop = create<Store>()(
 function Picture({ id }: { id: number }) {
   return (
     <Image
-      src={"/" + id + ".webp"}
+      src={assetPath(`/${id}.webp`)}
       alt={dishes[id].name}
       width={480}
       height={480}
